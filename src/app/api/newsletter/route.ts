@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 
 const DESTINATION_EMAIL = 'tripleabookgroup@gmail.com'
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const DEFAULT_FROM = 'Triple A Book Club <hello@tripleabookclub.com>'
 
 function getSupabaseAdmin() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -60,9 +61,10 @@ export async function POST(request: Request) {
     if (process.env.RESEND_API_KEY) {
       const { Resend } = await import('resend')
       const resend = new Resend(process.env.RESEND_API_KEY)
+      const from = process.env.NEWSLETTER_FROM_EMAIL?.trim() || DEFAULT_FROM
 
       await resend.emails.send({
-        from: 'Triple A Book Club <noreply@tripleabookclub.com>',
+        from,
         to: DESTINATION_EMAIL,
         subject: 'New Newsletter Subscription',
         replyTo: email,

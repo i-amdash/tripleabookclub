@@ -318,7 +318,15 @@ export function NewsletterManager() {
         throw new Error(payload.error || 'Failed to send newsletter')
       }
 
-      toast.success(`Newsletter sent to ${payload.recipientCount || selectedEmails.length} recipients`)
+      const sentCount =
+        typeof payload.recipientCount === 'number' ? payload.recipientCount : selectedEmails.length
+      const failedCount = typeof payload.failedCount === 'number' ? payload.failedCount : 0
+
+      if (failedCount > 0) {
+        toast.error(`Sent to ${sentCount} recipient(s). ${failedCount} failed. Please retry failed addresses.`)
+      } else {
+        toast.success(`Newsletter sent to ${sentCount} recipients`)
+      }
 
       setSubject('')
       setBodyMarkdown('')

@@ -3,9 +3,9 @@ import { NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const BCC_BATCH_SIZE = 45
-const DEFAULT_FROM_EMAIL = 'noreply@tripleabookclub.com'
+const DEFAULT_FROM_EMAIL = 'hello@tripleabookclub.com'
 const DEFAULT_LOGO_URL = 'https://tripleabookclub.com/logo.jpg'
+const MAX_FAILURE_DETAILS = 25
 
 type RecipientSource = 'member' | 'subscriber'
 
@@ -235,17 +235,16 @@ function buildNewsletterText(subject: string, markdownBody: string) {
   return `${subject}\n\n${markdownToPlainText(markdownBody)}\n\nWarm greetings\nTriple A Book Club`.trim()
 }
 
-function chunkEmails(emails: string[], size: number) {
-  const chunks: string[][] = []
-  for (let i = 0; i < emails.length; i += size) {
-    chunks.push(emails.slice(i, i + size))
-  }
-  return chunks
-}
-
 function isMissingSubscribersTable(error: { code?: string; message?: string } | null) {
   if (!error) return false
   return error.code === '42P01' || error.message?.toLowerCase().includes('newsletter_subscribers') === true
+}
+
+function getErrorMessage(error: unknown) {
+  if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
+    return error.message
+  }
+  return 'Unknown send error'
 }
 
 async function resolveNewsletterToEmail(supabase: ReturnType<typeof getSupabaseAdmin>, userId: string) {
@@ -469,26 +468,60 @@ export async function POST(request: Request) {
 
     const html = buildNewsletterHtml(subject, finalMarkdown)
     const text = buildNewsletterText(subject, finalMarkdown)
-    const batches = chunkEmails(recipientEmails, BCC_BATCH_SIZE)
 
     const { Resend } = await import('resend')
     const resend = new Resend(process.env.RESEND_API_KEY)
 
-    for (const bccBatch of batches) {
-      await resend.emails.send({
-        from,
-        to,
-        bcc: bccBatch,
-        subject,
-        html,
-        text,
-      })
+    const failedRecipients: Array<{ email: string; error: string }> = []
+    let sentCount = 0
+
+    for (const recipientEmail of recipientEmails) {
+      try {
+        const { error: sendError } = await resend.emails.send({
+          from,
+          to: recipientEmail,
+          replyTo: to,
+          subject,
+          html,
+          text,
+        })
+
+        if (sendError) {
+          failedRecipients.push({
+            email: recipientEmail,
+            error: getErrorMessage(sendError),
+          })
+          continue
+        }
+
+        sentCount += 1
+      } catch (sendError) {
+        failedRecipients.push({
+          email: recipientEmail,
+          error: getErrorMessage(sendError),
+        })
+      }
+    }
+
+    if (sentCount === 0) {
+      return NextResponse.json(
+        {
+          error: 'Failed to send newsletter to all selected recipients',
+          requestedCount: recipientEmails.length,
+          recipientCount: 0,
+          failedCount: failedRecipients.length,
+          failedRecipients: failedRecipients.slice(0, MAX_FAILURE_DETAILS),
+        },
+        { status: 502 }
+      )
     }
 
     return NextResponse.json({
       success: true,
-      recipientCount: recipientEmails.length,
-      batchCount: batches.length,
+      requestedCount: recipientEmails.length,
+      recipientCount: sentCount,
+      failedCount: failedRecipients.length,
+      failedRecipients: failedRecipients.slice(0, MAX_FAILURE_DETAILS),
     })
   } catch (error) {
     console.error('Newsletter send API error:', error)
