@@ -67,12 +67,16 @@ export function Hero() {
         const { data } = await supabase
           .from('members')
           .select('*', { count: 'exact' })
+          .eq('is_visible', true)
+          .eq('is_archived', false)
           .not('image_url', 'is', null)
           .limit(10)
 
           const { count } = await supabase
           .from('members')
-          .select('*', { count: 'exact' })
+          .select('*', { count: 'exact', head: true })
+          .eq('is_visible', true)
+          .eq('is_archived', false)
 
         if (data) {
           // Shuffle and take 3 random members

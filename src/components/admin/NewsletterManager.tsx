@@ -321,17 +321,28 @@ export function NewsletterManager() {
       const sentCount =
         typeof payload.recipientCount === 'number' ? payload.recipientCount : selectedEmails.length
       const failedCount = typeof payload.failedCount === 'number' ? payload.failedCount : 0
+      const skippedCount = typeof payload.skippedCount === 'number' ? payload.skippedCount : 0
+      const failedEmails = Array.isArray(payload.failedRecipients)
+        ? payload.failedRecipients
+            .map((item: { email?: unknown }) => item?.email)
+            .filter((email: unknown): email is string => typeof email === 'string')
+        : []
 
       if (failedCount > 0) {
-        toast.error(`Sent to ${sentCount} recipient(s). ${failedCount} failed. Please retry failed addresses.`)
+        setSelectedEmails(failedEmails)
+        toast.error(`Sent to ${sentCount} recipient(s). ${failedCount} failed and remain selected for retry.`)
       } else {
-        toast.success(`Newsletter sent to ${sentCount} recipients`)
-      }
+        toast.success(
+          skippedCount > 0
+            ? `Newsletter sent to ${sentCount} recipients. ${skippedCount} inactive recipient(s) skipped.`
+            : `Newsletter sent to ${sentCount} recipients`
+        )
 
-      setSubject('')
-      setBodyMarkdown('')
-      setUploadedMediaUrl('')
-      setUploadWidgetKey((previous) => previous + 1)
+        setSubject('')
+        setBodyMarkdown('')
+        setUploadedMediaUrl('')
+        setUploadWidgetKey((previous) => previous + 1)
+      }
     } catch (error) {
       console.error('Send newsletter error:', error)
       toast.error(error instanceof Error ? error.message : 'Failed to send newsletter')
@@ -356,7 +367,7 @@ export function NewsletterManager() {
         <div>
           <h2 className="text-xl font-display font-bold text-white">Newsletter</h2>
           <p className="text-white/60 text-sm">
-            Send email updates to members and newsletter subscribers using BCC.
+            Send individual email updates to active members and newsletter subscribers in reliable batches.
           </p>
         </div>
 

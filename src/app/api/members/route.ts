@@ -16,12 +16,20 @@ function getSupabaseAdmin() {
 // GET - Fetch members (public for display, full list for admins)
 export async function GET() {
   try {
+    const session = await auth()
+    const canSeeArchived = session?.user?.role === 'admin' || session?.user?.role === 'super_admin'
     const supabase = getSupabaseAdmin()
 
-    const { data, error } = await supabase
+    let query = supabase
       .from('members')
       .select('*')
       .order('order_index', { ascending: true })
+
+    if (!canSeeArchived) {
+      query = query.eq('is_visible', true).eq('is_archived', false)
+    }
+
+    const { data, error } = await query
 
     if (error) {
       console.error('Members fetch error:', error)
@@ -61,7 +69,7 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    const { name, role, bio, image_url, order_index, is_visible } = body
+    const { name, role, bio, image_url, social_links, order_index, is_visible } = body
 
     if (!name) {
       return NextResponse.json(
@@ -91,8 +99,10 @@ export async function POST(request: Request) {
         role: role?.trim() || null,
         bio: bio?.trim() || null,
         image_url: image_url?.trim() || null,
+        social_links: social_links || null,
         order_index: finalOrderIndex,
         is_visible: is_visible ?? true,
+        is_archived: false,
       })
       .select()
 
@@ -145,6 +155,37 @@ export async function PUT(request: Request) {
 
     const supabase = getSupabaseAdmin()
 
+    const archiveState = typeof updateData.is_archived === 'boolean'
+      ? updateData.is_archived
+      : null
+    let existingMember: { profile_id: string | null; is_archived: boolean } | null = null
+
+    if (archiveState !== null) {
+      const { data: member, error: memberLookupError } = await supabase
+        .from('members')
+        .select('profile_id, is_archived')
+        .eq('id', id)
+        .maybeSingle()
+
+      if (memberLookupError) {
+        console.error('Member archive lookup error:', memberLookupError)
+        return NextResponse.json({ error: 'Failed to update member' }, { status: 500 })
+      }
+
+      if (!member) {
+        return NextResponse.json({ error: 'Member not found' }, { status: 404 })
+      }
+
+      existingMember = member
+
+      if (archiveState && existingMember.profile_id === session.user.id) {
+        return NextResponse.json(
+          { error: 'You cannot archive your own account' },
+          { status: 400 }
+        )
+      }
+    }
+
     const { data, error } = await supabase
       .from('members')
       .update(updateData)
@@ -164,6 +205,26 @@ export async function PUT(request: Request) {
         { error: 'Member not found' },
         { status: 404 }
       )
+    }
+
+    if (archiveState !== null && existingMember?.profile_id) {
+      const { error: profileUpdateError } = await supabase
+        .from('profiles')
+        .update({ is_active: !archiveState })
+        .eq('id', existingMember.profile_id)
+
+      if (profileUpdateError) {
+        console.error('Linked profile archive sync error:', profileUpdateError)
+        await supabase
+          .from('members')
+          .update({ is_archived: existingMember.is_archived })
+          .eq('id', id)
+
+        return NextResponse.json(
+          { error: 'Failed to sync the linked user account. No archive change was kept.' },
+          { status: 500 }
+        )
+      }
     }
 
     return NextResponse.json(data[0])

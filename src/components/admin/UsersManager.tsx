@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Plus, Edit2, Trash2, User, Shield, ShieldOff, Mail, Key, Link2, UserPlus } from 'lucide-react'
+import { Archive, ArchiveRestore, Plus, User, Shield, ShieldOff, Key, Link2, UserPlus } from 'lucide-react'
 import { Profile, Member } from '@/types/database.types'
 import { Button, Modal, Input, Skeleton } from '@/components/ui'
 import toast from 'react-hot-toast'
@@ -15,6 +15,7 @@ export function UsersManager() {
   const [showLinkModal, setShowLinkModal] = useState(false)
   const [selectedUser, setSelectedUser] = useState<Profile | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [archivingUserId, setArchivingUserId] = useState<string | null>(null)
 
   useEffect(() => {
     fetchUsers()
@@ -73,6 +74,39 @@ export function UsersManager() {
       toast.success(`User is now ${newRole === 'super_admin' ? 'an admin' : 'a member'}`)
     } catch (error) {
       toast.error('Failed to update role')
+    }
+  }
+
+  const handleToggleArchive = async (user: Profile) => {
+    const nextActive = user.is_active === false
+
+    if (
+      !nextActive &&
+      !confirm('Archive this member? They will not be able to log in or receive newsletters, and their linked member card will be hidden.')
+    ) {
+      return
+    }
+
+    setArchivingUserId(user.id)
+    try {
+      const response = await fetch('/api/admin/users', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: user.id, is_active: nextActive }),
+      })
+      const payload = await response.json()
+
+      if (!response.ok) throw new Error(payload.error || 'Failed to update archive status')
+
+      setUsers((current) => current.map((item) => (item.id === user.id ? payload : item)))
+      setMembers((current) => current.map((member) => (
+        member.profile_id === user.id ? { ...member, is_archived: !nextActive } : member
+      )))
+      toast.success(nextActive ? 'Member restored' : 'Member archived')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to update archive status')
+    } finally {
+      setArchivingUserId(null)
     }
   }
 
@@ -196,7 +230,7 @@ export function UsersManager() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="text-xl font-display font-bold text-white">User Accounts</h2>
-          <p className="text-white/60 text-sm">Create and manage member login accounts</p>
+          <p className="text-white/60 text-sm">Create, archive, and manage member login accounts</p>
         </div>
         <Button onClick={handleAdd} leftIcon={<Plus className="w-4 h-4" />}>
           Add User
@@ -212,7 +246,7 @@ export function UsersManager() {
           </div>
         ) : (
           users.map((user) => (
-            <div key={user.id} className="card flex items-center justify-between">
+            <div key={user.id} className={`card flex items-center justify-between ${user.is_active === false ? 'opacity-60' : ''}`}>
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-full bg-primary-500/20 flex items-center justify-center">
                   {user.role === 'super_admin' ? (
@@ -232,6 +266,11 @@ export function UsersManager() {
                     }`}>
                       {user.role === 'super_admin' ? 'Admin' : 'Member'}
                     </span>
+                    {user.is_active === false && (
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
+                        Archived
+                      </span>
+                    )}
                     {getLinkedMember(user.id) ? (
                       <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/20 text-green-400 flex items-center gap-1">
                         <Link2 className="w-3 h-3" />
@@ -247,6 +286,19 @@ export function UsersManager() {
               </div>
 
               <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleToggleArchive(user)}
+                  isLoading={archivingUserId === user.id}
+                  title={user.is_active === false ? 'Restore member' : 'Archive member'}
+                >
+                  {user.is_active === false ? (
+                    <ArchiveRestore className="w-4 h-4" />
+                  ) : (
+                    <Archive className="w-4 h-4" />
+                  )}
+                </Button>
                 {!getLinkedMember(user.id) && (
                   <Button
                     variant="ghost"

@@ -198,6 +198,7 @@ export interface Database {
           image_url: string | null
           order_index: number
           is_visible: boolean
+          is_archived: boolean
           social_links: Json | null
           created_at: string
           updated_at: string
@@ -211,6 +212,7 @@ export interface Database {
           image_url?: string | null
           order_index?: number
           is_visible?: boolean
+          is_archived?: boolean
           social_links?: Json | null
           created_at?: string
           updated_at?: string
@@ -224,6 +226,7 @@ export interface Database {
           image_url?: string | null
           order_index?: number
           is_visible?: boolean
+          is_archived?: boolean
           social_links?: Json | null
           created_at?: string
           updated_at?: string

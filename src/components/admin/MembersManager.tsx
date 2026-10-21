@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Plus, Edit2, Trash2, User, Eye, EyeOff } from 'lucide-react'
+import { Archive, ArchiveRestore, Plus, Edit2, Trash2, User, Eye, EyeOff } from 'lucide-react'
 import { Member } from '@/types/database.types'
 import { Button, Modal, Input, Textarea, Skeleton, CloudinaryUpload } from '@/components/ui'
 import toast from 'react-hot-toast'
@@ -67,6 +67,35 @@ export function MembersManager() {
     }
   }
 
+  const handleToggleArchive = async (member: Member) => {
+    const nextArchived = !member.is_archived
+    const archiveMessage = member.profile_id
+      ? 'Archive this member? They will be removed from the members page and newsletter list.'
+      : 'Archive this display profile? It is not linked to a user account, so archive the matching User Account separately if they also have a login.'
+    if (
+      nextArchived &&
+      !confirm(archiveMessage)
+    ) {
+      return
+    }
+
+    try {
+      const response = await fetch('/api/members', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: member.id, is_archived: nextArchived }),
+      })
+      const payload = await response.json()
+
+      if (!response.ok) throw new Error(payload.error || 'Failed to update archive status')
+
+      setMembers((current) => current.map((item) => (item.id === member.id ? payload : item)))
+      toast.success(nextArchived ? 'Member archived' : 'Member restored')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to update archive status')
+    }
+  }
+
   const handleEdit = (member: Member) => {
     setEditingMember(member)
     setShowModal(true)
@@ -119,7 +148,12 @@ export function MembersManager() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-white">Manage Members</h2>
+        <div>
+          <h2 className="text-xl font-semibold text-white">Manage Members</h2>
+          <p className="text-sm text-white/60">
+            Archive past members to hide linked profiles from the public page and newsletters.
+          </p>
+        </div>
         <Button onClick={handleAdd} leftIcon={<Plus className="w-4 h-4" />}>
           Add Member
         </Button>
@@ -139,7 +173,7 @@ export function MembersManager() {
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           {members.map((member) => (
-            <div key={member.id} className={`card flex items-center gap-4 ${!member.is_visible ? 'opacity-50' : ''}`}>
+            <div key={member.id} className={`card flex items-center gap-4 ${(!member.is_visible || member.is_archived) ? 'opacity-50' : ''}`}>
               <div className="w-14 h-14 rounded-full overflow-hidden bg-white/5 flex-shrink-0">
                 {member.image_url ? (
                   <img
@@ -157,11 +191,17 @@ export function MembersManager() {
               <div className="flex-1 min-w-0">
                 <h3 className="font-semibold text-white truncate">{member.name}</h3>
                 <p className="text-sm text-primary-400">{member.role}</p>
+                {member.is_archived && (
+                  <span className="inline-block mt-1 text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
+                    Archived
+                  </span>
+                )}
               </div>
 
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => handleToggleVisibility(member)}
+                  disabled={member.is_archived}
                   className="p-2 rounded-lg hover:bg-white/10 text-white/60 hover:text-white transition-colors"
                   title={member.is_visible ? 'Hide member' : 'Show member'}
                 >
@@ -169,6 +209,17 @@ export function MembersManager() {
                     <Eye className="w-4 h-4" />
                   ) : (
                     <EyeOff className="w-4 h-4" />
+                  )}
+                </button>
+                <button
+                  onClick={() => handleToggleArchive(member)}
+                  className="p-2 rounded-lg hover:bg-amber-500/10 text-white/60 hover:text-amber-300 transition-colors"
+                  title={member.is_archived ? 'Restore member' : 'Archive member'}
+                >
+                  {member.is_archived ? (
+                    <ArchiveRestore className="w-4 h-4" />
+                  ) : (
+                    <Archive className="w-4 h-4" />
                   )}
                 </button>
                 <button

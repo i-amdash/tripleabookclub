@@ -6,12 +6,14 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const DEFAULT_FROM_EMAIL = 'hello@tripleabookclub.com'
 const DEFAULT_LOGO_URL = 'https://tripleabookclub.com/logo.jpg'
 const MAX_FAILURE_DETAILS = 25
+const RESEND_BATCH_SIZE = 100
 
 type RecipientSource = 'member' | 'subscriber'
 
 interface ProfileRecipientRow {
   email: string | null
   full_name: string | null
+  is_active?: boolean | null
 }
 
 interface SubscriberRecipientRow {
@@ -278,6 +280,50 @@ async function resolveNewsletterToEmail(supabase: ReturnType<typeof getSupabaseA
   return normalizeEmail(adminUsers?.[0]?.email ?? null)
 }
 
+async function filterEligibleRecipients(
+  supabase: ReturnType<typeof getSupabaseAdmin>,
+  requestedEmails: string[]
+) {
+  const [profilesResult, subscribersResult] = await Promise.all([
+    supabase.from('profiles').select('email, is_active'),
+    supabase.from('newsletter_subscribers').select('email, is_active'),
+  ])
+
+  if (profilesResult.error) {
+    throw new Error('Failed to verify active member recipients')
+  }
+
+  if (subscribersResult.error && !isMissingSubscribersTable(subscribersResult.error)) {
+    throw new Error('Failed to verify active newsletter subscribers')
+  }
+
+  const activeEmails = new Set<string>()
+  const archivedMemberEmails = new Set<string>()
+
+  for (const row of (profilesResult.data || []) as ProfileRecipientRow[]) {
+    const email = normalizeEmail(row.email)
+    if (!email) continue
+
+    if (row.is_active === false) {
+      archivedMemberEmails.add(email)
+    } else {
+      activeEmails.add(email)
+    }
+  }
+
+  for (const row of (subscribersResult.data || []) as SubscriberRecipientRow[]) {
+    if (row.is_active === false) continue
+    const email = normalizeEmail(row.email)
+    if (!email || archivedMemberEmails.has(email)) continue
+    activeEmails.add(email)
+  }
+
+  return {
+    eligible: requestedEmails.filter((email) => activeEmails.has(email)),
+    skipped: requestedEmails.filter((email) => !activeEmails.has(email)),
+  }
+}
+
 export async function GET() {
   try {
     const session = await auth()
@@ -293,7 +339,7 @@ export async function GET() {
     const supabase = getSupabaseAdmin()
 
     const [profilesResult, subscribersResult] = await Promise.all([
-      supabase.from('profiles').select('email, full_name'),
+      supabase.from('profiles').select('email, full_name, is_active'),
       supabase.from('newsletter_subscribers').select('email, is_active'),
     ])
 
@@ -316,10 +362,16 @@ export async function GET() {
     }
 
     const recipientMap = new Map<string, RecipientEntry>()
+    const archivedMemberEmails = new Set<string>()
 
     for (const row of profileRows) {
       const email = normalizeEmail(row.email)
       if (!email) continue
+
+      if (row.is_active === false) {
+        archivedMemberEmails.add(email)
+        continue
+      }
 
       const existing = recipientMap.get(email)
       if (existing) {
@@ -340,7 +392,7 @@ export async function GET() {
     for (const row of subscriberRows) {
       if (row.is_active === false) continue
       const email = normalizeEmail(row.email)
-      if (!email) continue
+      if (!email || archivedMemberEmails.has(email)) continue
 
       const existing = recipientMap.get(email)
       if (existing) {
@@ -456,6 +508,21 @@ export async function POST(request: Request) {
     }
 
     const supabase = getSupabaseAdmin()
+    const { eligible: eligibleRecipientEmails, skipped: skippedRecipients } =
+      await filterEligibleRecipients(supabase, recipientEmails)
+
+    if (eligibleRecipientEmails.length === 0) {
+      return NextResponse.json(
+        {
+          error: 'None of the selected recipients are currently active',
+          requestedCount: recipientEmails.length,
+          skippedCount: skippedRecipients.length,
+          skippedRecipients,
+        },
+        { status: 400 }
+      )
+    }
+
     const from = resolveFromAddress()
     const to = await resolveNewsletterToEmail(supabase, session.user.id)
 
@@ -475,31 +542,45 @@ export async function POST(request: Request) {
     const failedRecipients: Array<{ email: string; error: string }> = []
     let sentCount = 0
 
-    for (const recipientEmail of recipientEmails) {
+    for (let start = 0; start < eligibleRecipientEmails.length; start += RESEND_BATCH_SIZE) {
+      const emailBatch = eligibleRecipientEmails.slice(start, start + RESEND_BATCH_SIZE)
+
       try {
-        const { error: sendError } = await resend.emails.send({
-          from,
-          to: recipientEmail,
-          replyTo: to,
-          subject,
-          html,
-          text,
-        })
+        const { data: batchResult, error: sendError } = await resend.batch.send(
+          emailBatch.map((recipientEmail) => ({
+            from,
+            to: recipientEmail,
+            replyTo: to,
+            subject,
+            html,
+            text,
+          })),
+          { batchValidation: 'permissive' }
+        )
 
         if (sendError) {
-          failedRecipients.push({
-            email: recipientEmail,
-            error: getErrorMessage(sendError),
-          })
+          const message = getErrorMessage(sendError)
+          failedRecipients.push(...emailBatch.map((email) => ({ email, error: message })))
           continue
         }
 
-        sentCount += 1
+        const validationErrors = batchResult?.errors || []
+        const failedIndexes = new Set(validationErrors.map((error) => error.index))
+
+        for (const validationError of validationErrors) {
+          const failedEmail = emailBatch[validationError.index]
+          if (failedEmail) {
+            failedRecipients.push({
+              email: failedEmail,
+              error: validationError.message,
+            })
+          }
+        }
+
+        sentCount += emailBatch.length - failedIndexes.size
       } catch (sendError) {
-        failedRecipients.push({
-          email: recipientEmail,
-          error: getErrorMessage(sendError),
-        })
+        const message = getErrorMessage(sendError)
+        failedRecipients.push(...emailBatch.map((email) => ({ email, error: message })))
       }
     }
 
@@ -508,9 +589,12 @@ export async function POST(request: Request) {
         {
           error: 'Failed to send newsletter to all selected recipients',
           requestedCount: recipientEmails.length,
+          eligibleCount: eligibleRecipientEmails.length,
           recipientCount: 0,
           failedCount: failedRecipients.length,
           failedRecipients: failedRecipients.slice(0, MAX_FAILURE_DETAILS),
+          skippedCount: skippedRecipients.length,
+          skippedRecipients,
         },
         { status: 502 }
       )
@@ -519,9 +603,12 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       requestedCount: recipientEmails.length,
+      eligibleCount: eligibleRecipientEmails.length,
       recipientCount: sentCount,
       failedCount: failedRecipients.length,
       failedRecipients: failedRecipients.slice(0, MAX_FAILURE_DETAILS),
+      skippedCount: skippedRecipients.length,
+      skippedRecipients,
     })
   } catch (error) {
     console.error('Newsletter send API error:', error)

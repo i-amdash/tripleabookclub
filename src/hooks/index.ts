@@ -251,6 +251,7 @@ export function useMembers() {
           .from('members')
           .select('*')
           .eq('is_visible', true)
+          .eq('is_archived', false)
           .order('order_index', { ascending: true })
         
         if (!isMounted) return
