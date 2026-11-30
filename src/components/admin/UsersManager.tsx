@@ -227,7 +227,7 @@ export function UsersManager() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
           <h2 className="text-xl font-display font-bold text-white">User Accounts</h2>
           <p className="text-white/60 text-sm">Create, archive, and manage member login accounts</p>
@@ -246,19 +246,19 @@ export function UsersManager() {
           </div>
         ) : (
           users.map((user) => (
-            <div key={user.id} className={`card flex items-center justify-between ${user.is_active === false ? 'opacity-60' : ''}`}>
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-primary-500/20 flex items-center justify-center">
+            <div key={user.id} className={`card flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between ${user.is_active === false ? 'opacity-60' : ''}`}>
+              <div className="flex min-w-0 items-center gap-4">
+                <div className="w-12 h-12 shrink-0 rounded-full bg-primary-500/20 flex items-center justify-center">
                   {user.role === 'super_admin' ? (
                     <Shield className="w-6 h-6 text-primary-400" />
                   ) : (
                     <User className="w-6 h-6 text-white/60" />
                   )}
                 </div>
-                <div>
+                <div className="min-w-0 break-words">
                   <h3 className="font-medium text-white">{user.full_name || 'Unnamed User'}</h3>
                   <p className="text-sm text-white/60">{user.email}</p>
-                  <div className="flex items-center gap-2 mt-1">
+                  <div className="flex flex-wrap items-center gap-2 mt-1">
                     <span className={`text-xs px-2 py-0.5 rounded-full ${
                       user.role === 'super_admin' 
                         ? 'bg-primary-500/20 text-primary-400' 
@@ -285,7 +285,7 @@ export function UsersManager() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -358,7 +358,7 @@ export function UsersManager() {
           <p className="text-white/70">
             Send a password reset email to <strong className="text-white">{selectedUser?.email}</strong>?
           </p>
-          <div className="flex gap-3 justify-end">
+          <div className="flex flex-col-reverse sm:flex-row gap-3 justify-end">
             <Button variant="ghost" onClick={() => setShowPasswordModal(false)}>
               Cancel
             </Button>
@@ -459,7 +459,7 @@ function UserForm({ onSubmit, onCancel, isLoading }: UserFormProps) {
         helperText="The user should change this after first login"
       />
 
-      <div className="flex gap-3 justify-end pt-4">
+      <div className="flex flex-col-reverse sm:flex-row gap-3 justify-end pt-4">
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
@@ -553,7 +553,7 @@ function LinkMemberForm({ user, members, onSubmit, onCancel, isLoading }: LinkMe
         </div>
       )}
 
-      <div className="flex gap-3 justify-end pt-4">
+      <div className="flex flex-col-reverse sm:flex-row gap-3 justify-end pt-4">
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>

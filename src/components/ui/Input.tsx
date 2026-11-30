@@ -12,7 +12,7 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ label, error, helperText, className, ...props }, ref) => {
     return (
-      <div className="w-full">
+      <div className="min-w-0 w-full">
         {label && (
           <label className="label-text">{label}</label>
         )}
@@ -47,7 +47,7 @@ interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ label, error, helperText, className, ...props }, ref) => {
     return (
-      <div className="w-full">
+      <div className="min-w-0 w-full">
         {label && (
           <label className="label-text">{label}</label>
         )}

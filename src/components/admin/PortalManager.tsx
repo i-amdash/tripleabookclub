@@ -259,7 +259,7 @@ function PortalCard({ period, category, status, onToggleNomination, onToggleVoti
 
   return (
     <div className="card">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div>
           <p className="text-white font-medium">
             {getMonthName(period.month)} {period.year}

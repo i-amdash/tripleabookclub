@@ -117,7 +117,7 @@ export function SuggestionsManager() {
 
       {Object.values(groupedSuggestions).map((group) => (
         <div key={`${group.year}-${group.month}-${group.category}`} className="space-y-4">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className={`p-2 rounded-lg ${group.category === 'fiction' ? 'bg-primary-500/10' : 'bg-accent-500/10'}`}>
               <BookOpen className={`w-5 h-5 ${group.category === 'fiction' ? 'text-primary-400' : 'text-accent-400'}`} />
             </div>
@@ -131,7 +131,7 @@ export function SuggestionsManager() {
             {group.items.map((suggestion, index) => (
               <div
                 key={suggestion.id}
-                className={`card flex items-center gap-4 ${index === 0 ? 'ring-1 ring-accent-500/50' : ''}`}
+                className={`card grid grid-cols-[2rem_3rem_minmax(0,1fr)] sm:grid-cols-[2rem_3rem_minmax(0,1fr)_auto] lg:grid-cols-[2rem_3rem_minmax(0,1fr)_auto_auto] items-center gap-3 sm:gap-4 ${index === 0 ? 'ring-1 ring-accent-500/50' : ''}`}
               >
                 {/* Rank */}
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${
@@ -156,7 +156,7 @@ export function SuggestionsManager() {
                 </div>
 
                 {/* Info */}
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0 break-words">
                   <h4 className="font-semibold text-white truncate">{suggestion.title}</h4>
                   <p className="text-sm text-white/60">{suggestion.author}</p>
                   <p className="text-xs text-white/40">
@@ -165,13 +165,13 @@ export function SuggestionsManager() {
                 </div>
 
                 {/* Vote count */}
-                <div className="text-center px-4">
+                <div className="col-span-2 sm:col-span-1 text-center px-2">
                   <div className="text-2xl font-bold text-primary-400">{suggestion.vote_count || 0}</div>
                   <div className="text-xs text-white/40">votes</div>
                 </div>
 
                 {/* Actions */}
-                <div className="flex items-center gap-2">
+                <div className="col-start-3 sm:col-start-1 sm:col-span-4 lg:col-auto flex flex-wrap items-center justify-end gap-2">
                   <Button
                     size="sm"
                     onClick={() => handleSelectWinner(suggestion)}

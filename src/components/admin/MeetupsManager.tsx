@@ -314,7 +314,7 @@ export function MeetupsManager() {
               </div>
 
               {/* Info */}
-              <div className="flex-1 min-w-0">
+              <div className="flex-1 min-w-0 break-words">
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
@@ -332,15 +332,15 @@ export function MeetupsManager() {
                 </div>
 
                 <div className="flex flex-wrap gap-4 text-sm text-white/60">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex min-w-0 max-w-full items-center gap-1.5">
                     <Clock className="w-4 h-4" />
                     <span>{formatDateTime(meetup.event_date)}</span>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex min-w-0 max-w-full items-center gap-1.5">
                     <Building2 className="w-4 h-4" />
                     <span className="truncate">{meetup.venue_name}</span>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex min-w-0 max-w-full items-center gap-1.5">
                     <MapPin className="w-4 h-4" />
                     <span className="truncate">{meetup.city}</span>
                   </div>

@@ -68,7 +68,7 @@ export function AdminDashboard() {
   }, [])
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
+    <div className="admin-dashboard min-w-0 min-h-screen pt-24 pb-16">
       <div className="container-main">
         {/* Header */}
         <motion.div
@@ -89,7 +89,7 @@ export function AdminDashboard() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"
+          className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-8"
         >
           <StatCard 
             icon={BookOpen} 
@@ -124,7 +124,18 @@ export function AdminDashboard() {
           transition={{ delay: 0.2 }}
           className="mb-8"
         >
-          <div className="overflow-x-auto">
+          <div className="sm:hidden">
+            <label htmlFor="admin-section" className="label-text">Admin section</label>
+            <select
+              id="admin-section"
+              value={activeTab}
+              onChange={(event) => setActiveTab(event.target.value)}
+              className="input-field"
+            >
+              {tabs.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+            </select>
+          </div>
+          <div data-lenis-prevent className="hidden sm:block max-w-full overflow-x-auto overscroll-x-contain">
             <Tabs
               tabs={tabs}
               activeTab={activeTab}

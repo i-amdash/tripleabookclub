@@ -354,7 +354,7 @@ export function NewsletterManager() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <Skeleton className="h-12 w-72" />
+        <Skeleton className="h-12 w-full max-w-72" />
         <Skeleton className="h-64 w-full rounded-xl" />
         <Skeleton className="h-64 w-full rounded-xl" />
       </div>
@@ -381,7 +381,7 @@ export function NewsletterManager() {
         </Button>
       </div>
 
-      <div className="grid xl:grid-cols-[1.15fr_1fr] gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-6">
         <div className="space-y-6">
           <div className="card space-y-4">
             <h3 className="text-lg font-semibold text-white">Compose Newsletter</h3>
@@ -408,7 +408,7 @@ export function NewsletterManager() {
                 '',
                 'Use **bold**, *italic*, and [links](https://example.com).',
               ].join('\n')}
-              className="min-h-[240px] font-mono text-sm"
+              className="min-h-[240px] font-mono text-base sm:text-sm"
               helperText="Markdown supported: headings, bold/italic, lists, links, and images with ![alt](url)."
             />
 
@@ -459,7 +459,7 @@ export function NewsletterManager() {
 
           <div className="card space-y-3">
             <h3 className="text-lg font-semibold text-white">Preview</h3>
-            <div className="rounded-xl border border-white/10 bg-white p-4">
+            <div className="min-w-0 break-words rounded-xl border border-white/10 bg-white p-4">
               <h4 className="text-xl font-semibold text-dark-900 mb-3">
                 {subject.trim() || 'Your newsletter subject will appear here'}
               </h4>
@@ -481,7 +481,7 @@ export function NewsletterManager() {
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className="rounded-xl bg-white/5 border border-white/10 p-3">
               <p className="text-xs text-white/50">Total</p>
               <p className="text-lg font-semibold text-white">{stats.totalRecipients}</p>
@@ -532,7 +532,7 @@ export function NewsletterManager() {
             Showing {filteredRecipients.length} recipient(s). Selected in view: {filteredSelectedCount}.
           </p>
 
-          <div className="max-h-[560px] overflow-y-auto space-y-2 pr-1">
+          <div data-lenis-prevent className="max-h-[560px] overflow-y-auto overscroll-contain space-y-2 pr-1">
             {filteredRecipients.length === 0 ? (
               <div className="text-center py-10 rounded-xl border border-white/10 bg-white/5">
                 <Mail className="w-10 h-10 text-white/20 mx-auto mb-2" />

@@ -32,7 +32,7 @@ export function Tabs({ tabs, activeTab, onChange, variant = 'default' }: TabsPro
           key={tab.id}
           onClick={() => onChange(tab.id)}
           className={cn(
-            'relative flex items-center gap-2 px-6 py-3 text-sm font-medium transition-all duration-300',
+            'relative shrink-0 whitespace-nowrap flex items-center gap-2 px-6 py-3 text-sm font-medium transition-all duration-300',
             variant === 'default' && 'rounded-full',
             variant === 'pills' && 'rounded-xl',
             activeTab === tab.id

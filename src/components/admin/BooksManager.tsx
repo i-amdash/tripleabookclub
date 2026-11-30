@@ -107,7 +107,7 @@ export function BooksManager() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-xl font-semibold text-white">Manage Books</h2>
         <Button onClick={handleAdd} leftIcon={<Plus className="w-4 h-4" />}>
           Add Book
@@ -146,7 +146,7 @@ export function BooksManager() {
               <div className="flex-1 min-w-0 mt-4">
                 <h3 className="font-semibold text-white truncate mb-1">{book.title}</h3>
                 <p className="text-sm text-white/60 truncate">{book.author}</p>
-                <div className="flex items-center gap-2 mt-2">
+                <div className="flex flex-wrap items-center gap-2 mt-2">
                   <span
                     className={`px-2 py-0.5 text-xs rounded-full ${
                       book.category === 'fiction'
@@ -272,7 +272,7 @@ function BookForm({ book, onSubmit, onCancel, isSubmitting }: BookFormProps) {
         folder="tripleabookclub/books"
       />
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
           <label className="label-text">Category</label>
           <select
@@ -312,7 +312,7 @@ function BookForm({ book, onSubmit, onCancel, isSubmitting }: BookFormProps) {
         </div>
       </div>
 
-      <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+      <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-4 border-t border-white/10">
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>

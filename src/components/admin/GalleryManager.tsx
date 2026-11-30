@@ -105,7 +105,7 @@ export function GalleryManager() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-xl font-semibold text-white">Manage Gallery</h2>
         <Button onClick={handleAdd} leftIcon={<Plus className="w-4 h-4" />}>
           Add Item
@@ -159,7 +159,7 @@ export function GalleryManager() {
               </div>
 
               {/* Overlay with actions */}
-              <div className="absolute inset-0 bg-dark-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+              <div className="absolute inset-0 bg-dark-950/60 opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center justify-center gap-2">
                 <button
                   onClick={() => handleEdit(item)}
                   className="p-2 rounded-lg bg-white/20 hover:bg-white/30 text-white transition-colors"
@@ -175,7 +175,7 @@ export function GalleryManager() {
               </div>
 
               {/* Title */}
-              <div className="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-dark-950/80 to-transparent">
+              <div className="pointer-events-none absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-dark-950/80 to-transparent">
                 <p className="text-sm text-white truncate">{item.title}</p>
               </div>
             </div>
@@ -276,7 +276,7 @@ function GalleryItemForm({ item, onSubmit, onCancel, isSubmitting }: GalleryItem
       </div>
 
       {/* Month and Year Selection */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="label-text">Month</label>
           <select
@@ -329,7 +329,7 @@ function GalleryItemForm({ item, onSubmit, onCancel, isSubmitting }: GalleryItem
         placeholder="Brief description"
       />
 
-      <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+      <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-4 border-t border-white/10">
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>

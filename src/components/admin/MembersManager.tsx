@@ -147,7 +147,7 @@ export function MembersManager() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-xl font-semibold text-white">Manage Members</h2>
           <p className="text-sm text-white/60">
@@ -173,7 +173,7 @@ export function MembersManager() {
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           {members.map((member) => (
-            <div key={member.id} className={`card flex items-center gap-4 ${(!member.is_visible || member.is_archived) ? 'opacity-50' : ''}`}>
+            <div key={member.id} className={`card grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-4 ${(!member.is_visible || member.is_archived) ? 'opacity-50' : ''}`}>
               <div className="w-14 h-14 rounded-full overflow-hidden bg-white/5 flex-shrink-0">
                 {member.image_url ? (
                   <img
@@ -190,7 +190,7 @@ export function MembersManager() {
 
               <div className="flex-1 min-w-0">
                 <h3 className="font-semibold text-white truncate">{member.name}</h3>
-                <p className="text-sm text-primary-400">{member.role}</p>
+                <p className="text-sm text-primary-400 break-words">{member.role}</p>
                 {member.is_archived && (
                   <span className="inline-block mt-1 text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
                     Archived
@@ -198,7 +198,7 @@ export function MembersManager() {
                 )}
               </div>
 
-              <div className="flex items-center gap-1">
+              <div className="col-span-2 flex flex-wrap items-center justify-end gap-1">
                 <button
                   onClick={() => handleToggleVisibility(member)}
                   disabled={member.is_archived}
@@ -350,7 +350,7 @@ function MemberForm({ member, onSubmit, onCancel, isSubmitting }: MemberFormProp
         </div>
       </div>
 
-      <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+      <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-4 border-t border-white/10">
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>

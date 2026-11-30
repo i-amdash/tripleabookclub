@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, ReactNode } from 'react'
 import Lenis from 'lenis'
+import { usePathname } from 'next/navigation'
 
 interface SmoothScrollProps {
   children: ReactNode
@@ -9,8 +10,12 @@ interface SmoothScrollProps {
 
 export function SmoothScroll({ children }: SmoothScrollProps) {
   const lenisRef = useRef<Lenis | null>(null)
+  const pathname = usePathname()
+  const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/')
 
   useEffect(() => {
+    // Admin forms and nested lists should use the browser's native scrolling.
+    if (isAdmin) return
     // Initialize Lenis
     const lenis = new Lenis({
       duration: 1.2,
@@ -19,36 +24,33 @@ export function SmoothScroll({ children }: SmoothScrollProps) {
       gestureOrientation: 'vertical',
       smoothWheel: true,
       touchMultiplier: 2,
+      prevent: (node) => node.tagName === 'TEXTAREA',
     })
 
     lenisRef.current = lenis
 
     // RAF loop
+    let frameId: number
+    let disposed = false
+    let removeScrollTriggerListener: (() => void) | undefined
     function raf(time: number) {
       lenis.raf(time)
-      requestAnimationFrame(raf)
+      frameId = requestAnimationFrame(raf)
     }
 
-    requestAnimationFrame(raf)
+    frameId = requestAnimationFrame(raf)
 
     // Integrate with GSAP ScrollTrigger if available
     const initScrollTrigger = async () => {
       try {
         const gsap = (await import('gsap')).default
         const { ScrollTrigger } = await import('gsap/ScrollTrigger')
+        if (disposed) return
         
         gsap.registerPlugin(ScrollTrigger)
 
         // Update ScrollTrigger on Lenis scroll
-        lenis.on('scroll', ScrollTrigger.update)
-
-        // Use Lenis requestAnimationFrame with GSAP ticker
-        gsap.ticker.add((time) => {
-          lenis.raf(time * 1000)
-        })
-
-        // Disable GSAP's lag smoothing
-        gsap.ticker.lagSmoothing(0)
+        removeScrollTriggerListener = lenis.on('scroll', ScrollTrigger.update)
       } catch (error) {
         // GSAP not available, continue without it
       }
@@ -57,10 +59,13 @@ export function SmoothScroll({ children }: SmoothScrollProps) {
     initScrollTrigger()
 
     return () => {
+      disposed = true
+      cancelAnimationFrame(frameId)
+      removeScrollTriggerListener?.()
       lenis.destroy()
       lenisRef.current = null
     }
-  }, [])
+  }, [isAdmin])
 
   return <>{children}</>
 }
