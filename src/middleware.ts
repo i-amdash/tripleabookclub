@@ -23,6 +23,10 @@ export default auth((req) => {
     return NextResponse.redirect(new URL('/', nextUrl))
   }
 
+  if (nextUrl.pathname === '/monthly-hosts' && !req.auth?.user?.id) {
+    return NextResponse.redirect(new URL('/auth/login?callbackUrl=/monthly-hosts', nextUrl))
+  }
+
   // Protect profile page - require login
   if (isProfilePage && !isLoggedIn) {
     return NextResponse.redirect(new URL('/auth/login', nextUrl))

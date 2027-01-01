@@ -15,6 +15,7 @@ const navLinks = [
   { href: '/about', label: 'About' },
   { href: '/gallery', label: 'Gallery' },
   { href: '/members', label: 'Members' },
+  { href: '/monthly-hosts', label: 'Monthly Hosts', membersOnly: true },
   { href: '/meet-ups', label: 'Meet-ups', membersOnly: true },
 ]
 
@@ -24,7 +25,10 @@ export function Navbar() {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
   const pathname = usePathname()
   const isAuthPage = pathname.startsWith('/auth')
-  const { user, isLoading, isAdmin, signOut, hasMounted } = useAuth()
+  const { user: profile, session, isAdmin, signOut, hasMounted } = useAuth()
+  const user = hasMounted && session?.user?.id && profile?.is_active !== false
+    ? profile ?? { full_name: session.user.name }
+    : null
 
   useEffect(() => {
     const handleScroll = () => {
@@ -85,7 +89,7 @@ export function Navbar() {
             </Link>
 
             {/* Desktop Navigation */}
-            <div className={cn('hidden lg:flex items-center gap-8', isAuthPage && 'lg:ml-auto')}>
+            <div className={cn('hidden lg:flex items-center gap-4 xl:gap-8', isAuthPage && 'lg:ml-auto')}>
               <ul className="flex items-center gap-1">
                 {navLinks.map((link) => {
                   // Hide members-only links if user is not logged in
@@ -96,7 +100,7 @@ export function Navbar() {
                       <Link
                         href={link.href}
                         className={cn(
-                          'relative px-4 py-2 text-sm font-medium transition-colors duration-200',
+                          'relative whitespace-nowrap px-2.5 xl:px-4 py-2 text-sm font-medium transition-colors duration-200',
                           pathname === link.href
                             ? 'text-white'
                             : 'text-white/60 hover:text-white'
@@ -132,7 +136,7 @@ export function Navbar() {
                       <div className="w-8 h-8 rounded-full bg-primary-500/20 flex items-center justify-center">
                         <User className="w-4 h-4 text-primary-400" />
                       </div>
-                      <span className="text-sm text-white/80 hidden xl:block">
+                      <span className="max-w-40 truncate text-sm text-white/80 hidden xl:block">
                         {user.full_name || 'Member'}
                       </span>
                     </button>
@@ -211,8 +215,8 @@ export function Navbar() {
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-40 lg:hidden"
           >
-            <div className="absolute inset-0 bg-dark-950/95 backdrop-blur-xl">
-              <div className="flex flex-col items-center justify-center min-h-screen gap-6 p-8">
+            <div className="absolute inset-0 overflow-y-auto bg-dark-950/95 backdrop-blur-xl">
+              <div className="flex flex-col items-center justify-center min-h-screen gap-4 sm:gap-6 px-8 pt-24 pb-8">
                 {navLinks.map((link, index) => {
                   // Hide members-only links if user is not logged in
                   if (link.membersOnly && !user) return null
@@ -243,7 +247,7 @@ export function Navbar() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: navLinks.length * 0.1 }}
-                  className="mt-8"
+                  className="mt-3"
                 >
                   {hasMounted && user ? (
                     <div className="flex flex-col items-center gap-4">

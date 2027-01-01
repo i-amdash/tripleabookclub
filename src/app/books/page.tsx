@@ -12,7 +12,7 @@ export default function BooksPage() {
     <div className="page-enter">
       <PageHeader
         title="Our Book Collection"
-        description="Explore our curated selection of monthly fiction and bi-monthly non-fiction reads. Sign in to see your monthly hosts and voting details."
+        description="Explore our curated selection of monthly fiction and bi-monthly non-fiction reads."
       />
 
       <Suspense fallback={<PageLoader message="Loading books..." />}>

@@ -63,7 +63,8 @@ export function LoginForm() {
       }
 
       toast.success('Welcome back!')
-      router.push('/')
+      const callback = new URLSearchParams(window.location.search).get('callbackUrl')
+      router.push(callback === '/monthly-hosts' || callback === '/meet-ups' ? callback : '/')
       router.refresh()
     } catch (error: any) {
       console.error('Login error:', error)

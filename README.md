@@ -168,7 +168,7 @@ and votes private to the server. Older clients that queried them directly
 must reload after deployment. The site uses NextAuth credentials and the
 existing server-only service role key.
 
-From January 2027, the first authenticated visit to /books draws and stores
+From January 2027, the first authenticated visit to /monthly-hosts draws and stores
 two teams in one transaction, using the Lagos calendar. No cron job is needed.
 The current and following months are visible to active club accounts only.
 Further months show Coming soon. Active accounts with passwords, including
@@ -178,7 +178,7 @@ shuffles the remaining candidates. An unlocked team automatically replaces a mis
 on the next visit. With fewer than three eligible people, no partial team
 is published.
 
-- Hosts use **Set voting & venue** on Books to share a venue and select
+- Hosts use **Set voting & venue** on **Monthly Hosts** to share a venue and select
   Website or WhatsApp. They coordinate the choice together. Any one of the
   three can save it. A website vote locks the channel.
 - Admins open monthly fiction nominations and voting in the existing Portal
@@ -192,7 +192,7 @@ is published.
 
 ### Manage monthly hosts
 
-On **Books → Monthly hosts**, active admins and super admins can choose **Manage
+On **Monthly Hosts**, active admins and super admins can choose **Manage
 hosts** for either displayed month. Each change asks for confirmation. If another
 admin has already changed the team, refresh and review the new names.
 

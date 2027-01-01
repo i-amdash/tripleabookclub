@@ -164,7 +164,7 @@ export function PortalManager() {
       </div>
 
       <p className="text-white/60">
-        Open nominations for the three monthly hosts, then open voting for other members. Website votes are accepted only when the hosts have chosen the website on the Books page.
+        Open nominations for the three monthly hosts, then open voting for other members. Website votes are accepted only when the hosts have chosen the website on the Monthly Hosts page.
       </p>
 
       {/* Fiction Section */}

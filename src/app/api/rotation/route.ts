@@ -19,8 +19,13 @@ async function loadPortraits(db: ReturnType<typeof adminClient>, plans: HostPlan
   const portraits = new Map<string, (string | null)[]>()
   const periods = plans.filter(plan => plan.names.length === 3).map(plan => plan.period)
   if (!periods.length) return portraits
-  const { data: teams, error } = await db.from('monthly_hosts')
-    .select('period, hosts, revision').in('period', periods)
+  // The original rotation schema has no revision column. Only the admin
+  // controls migration supplies a revision for comparison.
+  const hosts = db.from('monthly_hosts')
+  const query = plans.some(plan => plan.management)
+    ? hosts.select('period, hosts, revision')
+    : hosts.select('period, hosts')
+  const { data: teams, error } = await query.in('period', periods)
   if (error) throw error
   const ids = Array.from(new Set<string>(teams.flatMap(team => team.hosts)))
   if (!ids.length) return portraits
@@ -33,7 +38,8 @@ async function loadPortraits(db: ReturnType<typeof adminClient>, plans: HostPlan
 
   for (const plan of plans) {
     const team = teams.find(row => row.period === plan.period)
-    if (!team || !plan.names.length || (plan.management && plan.management.revision !== team.revision)) continue
+    if (!team || !plan.names.length) continue
+    if (plan.management && (!('revision' in team) || plan.management.revision !== team.revision)) continue
     portraits.set(plan.period, plan.names.map((name, index) => {
       const id = team.hosts[index]
       const profile = profiles.data.find(row => row.id === id)

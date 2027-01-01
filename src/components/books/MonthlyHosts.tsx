@@ -1,28 +1,34 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { BookOpen, CalendarDays, Lock, MapPin, Shuffle, UserRound, Users, Vote } from 'lucide-react'
+import { BookOpen, CalendarDays, Lock, MapPin, Shuffle, UserRound, Vote } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { Button, Modal } from '@/components/ui'
 import { ClubMonth, HostAction, periodParts, themes2027 } from '@/lib/rotation'
 import { cn, getMonthName } from '@/lib/utils'
 import { Suggestion } from '@/types/database.types'
+import { BookDetailModal } from './BookDetailModal'
 import { SuggestionForm } from './SuggestionForm'
 import { VotingSection } from './VotingSection'
 
 type Props = { viewer: string; onBookClick: (book: Suggestion) => void }
 
-export function MonthlyHosts({ viewer, onBookClick }: Props) {
-  const [months, setMonths] = useState<ClubMonth[]>([])
+export function MonthlyHosts({ viewer }: Pick<Props, 'viewer'>) {
+  const [selectedBook, setSelectedBook] = useState<Suggestion | null>(null)
+  const [months, setMonths] = useState<ClubMonth[] | null>(null)
+  const [denied, setDenied] = useState(false)
   const [failed, setFailed] = useState(false)
   const refresh = useCallback(async () => {
     try {
       const response = await fetch('/api/rotation', { cache: 'no-store' })
       if (response.status === 401 || response.status === 403) {
+        setSelectedBook(null)
+        setDenied(true)
         setMonths([])
       } else {
         if (!response.ok) throw new Error()
         setMonths(await response.json())
+        setDenied(false)
       }
       setFailed(false)
     } catch {
@@ -41,20 +47,16 @@ export function MonthlyHosts({ viewer, onBookClick }: Props) {
       Couldn’t load monthly hosts. <button className="underline" onClick={refresh}>Try again</button>
     </p>
   )
-  if (!months.length) return null
+  if (denied) return <p role="alert">Please sign in with an active club account to see the hosts.</p>
+  if (!months) return <p role="status" className="text-white/70">Loading monthly hosts…</p>
+  if (!months.length) return <p className="card">Monthly hosts will be announced soon.</p>
 
   const last = periodParts(months[months.length - 1].period)
   return (
-    <section id="hosts" className="mb-12 space-y-6" aria-label="Monthly hosts">
-      <div>
-        <h2 className="font-display text-3xl text-white flex items-center gap-3">
-          <Users className="text-accent-400" /> Monthly hosts
-        </h2>
-        <p className="mt-2 text-white/70">Three members shortlist books, pick a venue and decide where to vote. Everyone else votes.</p>
-      </div>
+    <section className="space-y-6" aria-label="Host teams">
       <div className="grid lg:grid-cols-2 gap-5">
         {months.map((plan, index) => (
-          <Team key={plan.period} upcoming={index === 1} plan={plan} viewer={viewer} refresh={refresh} onBookClick={onBookClick} />
+          <Team key={plan.period} upcoming={index === 1} plan={plan} viewer={viewer} refresh={refresh} onBookClick={setSelectedBook} />
         ))}
       </div>
       {last.month < 12 && (
@@ -72,7 +74,7 @@ export function MonthlyHosts({ viewer, onBookClick }: Props) {
       )}
       {months.filter(plan => plan.voting && plan.channel === 'website' && plan.suggestions.length > 0).map(plan => (
         <VotingSection key={plan.period} suggestions={plan.suggestions} userVotes={plan.userVotes}
-          canVote={!plan.isHost} onBookClick={onBookClick}
+          canVote={!plan.isHost} onBookClick={setSelectedBook}
           onVote={async id => {
             try {
               await submit('/api/votes', { suggestion_id: id })
@@ -83,6 +85,7 @@ export function MonthlyHosts({ viewer, onBookClick }: Props) {
             }
           }} />
       ))}
+      <BookDetailModal selectedBook={selectedBook} onClose={() => setSelectedBook(null)} />
     </section>
   )
 }
@@ -100,8 +103,9 @@ function HostPortrait({ name, photo, small = false, upcoming = false }: {
   const [failedUrl, setFailedUrl] = useState<string>()
   const words = name.trim().split(/\s+/)
   const initials = (words[0][0] || '') + (words.length > 1 ? words[words.length - 1][0] : '')
-  const url = photo?.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)/i,
+  const thumbnail = photo?.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)/i,
     '$1c_fill,g_auto,w_256,h_256,f_auto,q_auto/')
+  const url = thumbnail === failedUrl ? photo : thumbnail
   return (
     <div aria-hidden="true" className={cn(
       'mx-auto aspect-square shrink-0 rounded-full bg-gradient-to-br shadow-lg',
@@ -114,7 +118,7 @@ function HostPortrait({ name, photo, small = false, upcoming = false }: {
           upcoming ? 'bg-[#443456] text-purple-100' : 'bg-[#51412e] text-amber-100',
           small ? 'text-sm' : 'text-xl sm:text-3xl'
         )}>
-          {name === 'Host unavailable' ? <UserRound className="opacity-70" /> : url && url !== failedUrl ? (
+          {name === 'Host unavailable' ? <UserRound className="opacity-70" /> : url && photo !== failedUrl ? (
             <img src={url} alt="" referrerPolicy="no-referrer" width={216} height={216}
               className="absolute inset-0 h-full w-full object-cover object-[50%_35%]" onError={() => setFailedUrl(url)} />
           ) : initials}
@@ -149,11 +153,11 @@ function Team({ plan, viewer, refresh, onBookClick, upcoming }: Props & {
         <BookOpen size={19} strokeWidth={1.8} />
       </div>
       <div className="pr-12">
-        <h3 className={cn('flex items-center gap-2 uppercase text-xs font-semibold tracking-[.15em]',
+        <h2 className={cn('flex items-center gap-2 uppercase text-xs font-semibold tracking-[.15em]',
           upcoming ? 'text-purple-300' : 'text-amber-300')}>
           <CalendarDays size={15} /> {label} {year}
-        </h3>
-        {year === 2027 && <h4 className="mt-2 font-display font-semibold text-2xl sm:text-[1.75rem] leading-tight text-white">{themes2027[month - 1]}</h4>}
+        </h2>
+        {year === 2027 && <h3 className="mt-2 font-display font-semibold text-2xl sm:text-[1.75rem] leading-tight text-white">{themes2027[month - 1]}</h3>}
       </div>
       {plan.names.length !== 3 ? (
         <p className="mt-6 text-white/70">Coming soon · We need three active members to form a team.</p>
