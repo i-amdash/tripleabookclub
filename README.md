@@ -160,9 +160,10 @@ Built with ❤️ for book lovers
 
 ## Monthly hosts
 
-Apply `supabase/member_archiving_migration.sql` if still pending, then run
-`supabase/monthly_hosts_migration.sql` in the Supabase SQL Editor immediately
-before deploying the matching Next.js code. The migration makes suggestions
+Apply `supabase/member_archiving_migration.sql` if still pending, then apply
+`supabase/monthly_hosts_migration.sql` followed by `supabase/monthly_host_controls.sql`
+in the Supabase SQL Editor before deploying the matching Next.js code.
+If the initial rotation migration is already installed, run only the controls migration. The migration makes suggestions
 and votes private to the server. Older clients that queried them directly
 must reload after deployment. The site uses NextAuth credentials and the
 existing server-only service role key.
@@ -173,7 +174,7 @@ The current and following months are visible to active club accounts only.
 Further months show Coming soon. Active accounts with passwords, including
 club admins, are eligible regardless of public directory visibility. The draw
 prioritises the fewest assignments, avoids adjacent repeats on ties and
-shuffles the remaining candidates. A missing or deactivated host is replaced
+shuffles the remaining candidates. An unlocked team automatically replaces a missing or deactivated host
 on the next visit. With fewer than three eligible people, no partial team
 is published.
 
@@ -188,3 +189,20 @@ is published.
   details in Meet-ups to enable RSVPs.
 - The 2027 labels live in `src/lib/rotation.ts`. Later years still rotate
   automatically without reusing those themes.
+
+### Manage monthly hosts
+
+On **Books → Monthly hosts**, active admins and super admins can choose **Manage
+hosts** for either displayed month. Each change asks for confirmation. If another
+admin has already changed the team, refresh and review the new names.
+
+- **Replace** draws one new host for the selected place. The other two stay.
+- **Reshuffle all** draws three different people. If fewer than three replacements
+  are eligible, the existing team stays in place. Try a single replacement instead.
+- **Lock selection** freezes the names while letting hosts set their plans.
+  If a locked host becomes unavailable, the site hides their name and pauses
+  nominations and votes. **Unlock selection** allows automatic vacancy filling again.
+
+Changing the team does not change the saved venue, voting channel, nominations or votes.
+Members who already voted on the website for the month cannot be drawn for it.
+WhatsApp votes are outside the website, so lock the team before posting a poll.

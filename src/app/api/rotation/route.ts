@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { auth } from '@/lib/auth'
-import { HostPlan, periodParts } from '@/lib/rotation'
+import { hostActions, HostPlan, periodParts } from '@/lib/rotation'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,11 +44,36 @@ export async function GET() {
   }
 }
 
+function validPeriod(value: unknown) {
+  return typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])-01$/.test(value)
+}
+
+export async function POST(request: Request) {
+  const viewer = (await auth())?.user?.id
+  if (!viewer) return respond({ error: 'Please sign in.' }, 401)
+  const body = await request.json().catch(() => null)
+  if (!body || !validPeriod(body.period) || !hostActions.includes(body.action)
+    || !Number.isInteger(body.revision) || body.revision < 1 || body.revision > 2147483647
+    || (body.action === 'replace' ? ![1, 2, 3].includes(body.slot) : body.slot !== undefined)) {
+    return respond({ error: 'Check the month, selection and action.' }, 400)
+  }
+
+  // The database checks the current role, even if a session predates a role change.
+  const { error } = await adminClient().rpc('manage_club_hosts', {
+    viewer, target: body.period, action: body.action,
+    expected_revision: body.revision, slot: body.slot ?? null,
+  })
+  if (error?.code === '42501') return respond({ error: 'Administrator access required.' }, 403)
+  if (error?.code === 'P0001') return respond({ error: error.message }, 409)
+  if (error) return respond({ error: 'Could not update this team.' }, 500)
+  return respond({ success: true })
+}
+
 export async function PATCH(request: Request) {
   const viewer = (await auth())?.user?.id
   if (!viewer) return respond({ error: 'Please sign in.' }, 401)
   const body = await request.json().catch(() => null)
-  if (!body || typeof body.period !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])-01$/.test(body.period)
+  if (!body || !validPeriod(body.period)
     || !['website', 'whatsapp'].includes(body.channel)
     || typeof body.venue !== 'string' || body.venue.length > 200) {
     return respond({ error: 'Check the month, venue and voting channel.' }, 400)

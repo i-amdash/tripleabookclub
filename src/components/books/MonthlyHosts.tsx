@@ -1,10 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { CalendarDays, MapPin, Users } from 'lucide-react'
+import { CalendarDays, Lock, MapPin, Shuffle, Users } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { Button, Modal } from '@/components/ui'
-import { ClubMonth, periodParts, themes2027 } from '@/lib/rotation'
+import { ClubMonth, HostAction, periodParts, themes2027 } from '@/lib/rotation'
 import { getMonthName } from '@/lib/utils'
 import { Suggestion } from '@/types/database.types'
 import { SuggestionForm } from './SuggestionForm'
@@ -118,6 +118,13 @@ function Team({ plan, viewer, refresh, onBookClick }: Props & { plan: ClubMonth;
           <ul className="flex flex-wrap gap-2">
             {plan.names.map((name, i) => <li key={i} className="rounded-lg bg-white/10 px-3 py-2 text-sm break-words max-w-full">{name}</li>)}
           </ul>
+          {plan.unavailable && (
+            <p className="text-sm text-amber-200">A host is unavailable. Nominations and voting are paused until the team is complete.</p>
+          )}
+          {plan.management && (
+            <HostControls key={plan.management.revision} period={plan.period} names={plan.names}
+              management={plan.management} unavailable={plan.unavailable} refresh={refresh} />
+          )}
           <div className="space-y-2 text-sm text-white/75">
             <p className="flex items-start gap-2"><MapPin size={16} className="shrink-0 mt-0.5" />
               <span className="break-words min-w-0">{plan.venue || 'Venue to be confirmed'}</span>
@@ -190,5 +197,103 @@ function Team({ plan, viewer, refresh, onBookClick }: Props & { plan: ClubMonth;
         </>
       )}
     </article>
+  )
+}
+
+type HostControlsProps = Pick<ClubMonth, 'period' | 'names' | 'unavailable'> & {
+  management: NonNullable<ClubMonth['management']>
+  refresh: () => Promise<void>
+}
+
+function HostControls({ period, names, management, unavailable, refresh }: HostControlsProps) {
+  const { locked, revision } = management
+  const [open, setOpen] = useState(false)
+  const [pending, setPending] = useState<{ action: HostAction; slot?: number } | null>(null)
+  const [saving, setSaving] = useState(false)
+  const { month, year } = periodParts(period)
+  const label = getMonthName(month) + ' ' + year
+  const prompts = {
+    reshuffle: 'Replace all three hosts with three different members?',
+    replace: pending?.slot ? 'Replace ' + names[pending.slot - 1] + ' and keep the other two hosts?' : '',
+    lock: 'Lock this team? No one can change the selection until an admin unlocks it.',
+    unlock: unavailable
+      ? 'Unlock this team and automatically fill any vacant spots with eligible members?'
+      : 'Allow admins to change this team again?',
+  }
+  const actions = { reshuffle: 'Reshuffle all', replace: 'Replace host', lock: 'Lock selection', unlock: 'Unlock selection' }
+
+  function close() {
+    if (saving) return
+    setOpen(false)
+    setPending(null)
+  }
+
+  async function apply() {
+    if (!pending || saving) return
+    setSaving(true)
+    try {
+      await submit('/api/rotation', { period, revision, ...pending })
+      toast.success(label + ' · ' + (pending.action === 'lock' ? 'Selection locked'
+        : pending.action === 'unlock' ? 'Selection unlocked' : 'Hosts updated'))
+      setOpen(false)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not change hosts.')
+    } finally {
+      await refresh()
+      setPending(null)
+      setSaving(false)
+    }
+  }
+
+  return (
+    <>
+      <Button type="button" size="sm" variant="secondary" onClick={() => setOpen(true)}
+        aria-label={'Manage hosts for ' + label}
+        leftIcon={locked ? <Lock size={14} /> : <Shuffle size={14} />}>
+        {locked ? 'Selection locked · Manage' : 'Manage hosts'}
+      </Button>
+      <Modal isOpen={open} onClose={close} title={label + ' hosts'} size="md">
+        {pending ? (
+          <div className="space-y-4">
+            <p className="text-white break-words">{prompts[pending.action]}</p>
+            {(pending.action === 'replace' || pending.action === 'reshuffle') && (
+              <p className="text-sm text-white/70">The venue, voting channel, nominations and votes will stay in place.</p>
+            )}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="ghost" disabled={saving} onClick={() => setPending(null)}>Cancel</Button>
+              <Button isLoading={saving} onClick={apply}>{actions[pending.action]}</Button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <p className="text-sm text-white/70">
+              {locked ? 'Unlock the selection to make changes. Hosts can still update the venue and voting plan.'
+                : 'The draw prioritises members with fewer turns. Anyone who has already voted on the website for this month is excluded.'}
+            </p>
+            <ul className="divide-y divide-white/10">
+              {names.map((name, i) => (
+                <li key={i} className="flex items-center justify-between gap-3 py-3">
+                  <span className="min-w-0 break-words text-white">{name}</span>
+                  {!locked && (
+                    <Button size="sm" variant="secondary" aria-label={'Replace ' + name}
+                      onClick={() => setPending({ action: 'replace', slot: i + 1 })}>Replace</Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-3">
+              {!locked && (
+                <Button size="sm" leftIcon={<Shuffle size={15} />} onClick={() => setPending({ action: 'reshuffle' })}>
+                  Reshuffle all
+                </Button>
+              )}
+              <Button size="sm" variant="secondary" onClick={() => setPending({ action: locked ? 'unlock' : 'lock' })}>
+                {locked ? 'Unlock selection' : 'Lock selection'}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </>
   )
 }

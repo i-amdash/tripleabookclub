@@ -6,7 +6,12 @@ export const themes2027 = [
   'Science Fiction', 'Gothic Horror', 'Short Stories & Novellas', 'African Literature',
 ]
 
+export const hostActions = ['reshuffle', 'replace', 'lock', 'unlock'] as const
+export type HostAction = typeof hostActions[number]
+
 export type HostPlan = {
+  management?: { revision: number; locked: boolean }
+  unavailable?: boolean
   period: string
   names: string[]
   isHost: boolean
