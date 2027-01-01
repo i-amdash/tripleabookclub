@@ -26,6 +26,12 @@ export async function GET() {
     }
 
     const supabase = getSupabaseAdmin()
+    const { data: admin } = await supabase.from('profiles').select('role')
+      .eq('id', session.user.id).eq('is_active', true).maybeSingle()
+    if (!admin || !['admin', 'super_admin'].includes(admin.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
 
     const { data, error } = await supabase
       .from('suggestions')
@@ -75,22 +81,6 @@ export async function POST(request: Request) {
 
     const supabase = getSupabaseAdmin()
 
-    // Check user's suggestion count for this period
-    const { count } = await supabase
-      .from('suggestions')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', session.user.id)
-      .eq('month', month)
-      .eq('year', year)
-      .eq('category', category)
-
-    if (count !== null && count >= 3) {
-      return NextResponse.json(
-        { error: 'You can only suggest 3 books per month' },
-        { status: 400 }
-      )
-    }
-
     // Create the suggestion
     const { data, error } = await supabase
       .from('suggestions')
@@ -108,6 +98,9 @@ export async function POST(request: Request) {
       .single()
 
     if (error) {
+      if (error.code === '42501' || error.code === 'P0001') {
+        return NextResponse.json({ error: error.message }, { status: 403 })
+      }
       console.error('Suggestion creation error:', error)
       return NextResponse.json(
         { error: 'Failed to create suggestion' },

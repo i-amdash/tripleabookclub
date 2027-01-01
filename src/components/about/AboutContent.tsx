@@ -124,7 +124,7 @@ export function AboutContent() {
                 "We read 1 fiction book every month of the year, following a particular theme each month. Additionally, we read 1 non-fiction (self-help) book every two months."}
             </p>
             <p>
-              We have monthly meetups every last Sunday of the month to discuss our reads. The venue and time are shared a week before, alongside the announcement to suggest books for the coming month.
+              We have monthly meetups every last Sunday of the month to discuss our reads. The venue and time are shared a week before, along with plans for the next read.
             </p>
             <p>
               At the end of each quarter, our meetups are activity-based — think sip & paint, bowling, and more! The plan for each quarter is shared before the last month of the quarter.
@@ -192,8 +192,8 @@ export function AboutContent() {
           <div className="grid md:grid-cols-4 gap-6">
             {[
               { step: '01', title: 'Get Invited', description: 'Receive your membership when registration opens' },
-              { step: '02', title: 'Suggest', description: 'Nominate up to 3 books per month for selection' },
-              { step: '03', title: 'Vote', description: 'Vote for your favorite book from the suggestions' },
+              { step: '02', title: 'Host', description: 'Three members take turns shortlisting books and choosing a venue each month' },
+              { step: '03', title: 'Vote', description: 'The rest of the club votes on WhatsApp or on the website' },
               { step: '04', title: 'Read & Meet', description: 'Read together and meet monthly to discuss' },
             ].map((item, index) => (
               <motion.div

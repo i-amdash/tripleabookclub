@@ -157,3 +157,34 @@ MIT License - feel free to use for your book club!
 ---
 
 Built with ❤️ for book lovers
+
+## Monthly hosts
+
+Apply `supabase/member_archiving_migration.sql` if still pending, then run
+`supabase/monthly_hosts_migration.sql` in the Supabase SQL Editor immediately
+before deploying the matching Next.js code. The migration makes suggestions
+and votes private to the server. Older clients that queried them directly
+must reload after deployment. The site uses NextAuth credentials and the
+existing server-only service role key.
+
+From January 2027, the first authenticated visit to /books draws and stores
+two teams in one transaction, using the Lagos calendar. No cron job is needed.
+The current and following months are visible to active club accounts only.
+Further months show Coming soon. Active accounts with passwords, including
+club admins, are eligible regardless of public directory visibility. The draw
+prioritises the fewest assignments, avoids adjacent repeats on ties and
+shuffles the remaining candidates. A missing or deactivated host is replaced
+on the next visit. With fewer than three eligible people, no partial team
+is published.
+
+- Hosts use **Set voting & venue** on Books to share a venue and select
+  Website or WhatsApp. They coordinate the choice together. Any one of the
+  three can save it. A website vote locks the channel.
+- Admins open monthly fiction nominations and voting in the existing Portal
+  controls. Each host can suggest up to three books. The other members can
+  vote when website voting is open. For WhatsApp the hosts create the poll
+  in the group. Admins record the winner in Suggestions or Books.
+- The venue is a planning note. Admins still publish the event with its full
+  details in Meet-ups to enable RSVPs.
+- The 2027 labels live in `src/lib/rotation.ts`. Later years still rotate
+  automatically without reusing those themes.

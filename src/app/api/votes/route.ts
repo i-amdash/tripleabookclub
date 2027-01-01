@@ -60,6 +60,9 @@ export async function POST(request: Request) {
       })
 
     if (voteError) {
+      if (voteError.code === '42501') {
+        return NextResponse.json({ error: voteError.message }, { status: 403 })
+      }
       console.error('Vote creation error:', voteError)
       return NextResponse.json(
         { error: 'Failed to record vote' },

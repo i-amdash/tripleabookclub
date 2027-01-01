@@ -164,7 +164,7 @@ export function PortalManager() {
       </div>
 
       <p className="text-white/60">
-        Control when users can nominate and vote for books. Only one portal can be open at a time per category.
+        Open nominations for the three monthly hosts, then open voting for other members. Website votes are accepted only when the hosts have chosen the website on the Books page.
       </p>
 
       {/* Fiction Section */}

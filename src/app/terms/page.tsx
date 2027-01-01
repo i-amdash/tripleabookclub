@@ -37,8 +37,8 @@ export default function TermsPage() {
               <h2 className="text-xl font-semibold text-white mb-4">3. Book Suggestions & Voting</h2>
               <p>Members can:</p>
               <ul className="list-disc list-inside space-y-2 mt-2">
-                <li>Suggest up to 3 books per month per category</li>
-                <li>Vote for suggested books during voting periods</li>
+                <li>Suggest up to 3 books per category when selected as a monthly host</li>
+                <li>Vote during voting periods in months when they are not hosting</li>
                 <li>Participate in discussions respectfully</li>
               </ul>
               <p className="mt-4">

@@ -26,7 +26,7 @@ const features = [
   {
     icon: Star,
     title: 'Member Voting',
-    description: 'Your voice matters! Suggest and vote for the next book selection each month.',
+    description: 'Three hosts suggest books each month. The rest of the club votes on WhatsApp or here.',
     color: 'from-yellow-400 to-orange-500',
   },
   {

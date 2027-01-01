@@ -4,17 +4,17 @@ import { motion } from 'framer-motion'
 import { Trophy, Vote } from 'lucide-react'
 import { Suggestion } from '@/types/database.types'
 import { BookCard } from '@/components/ui'
-import Link from 'next/link'
+import { getMonthName } from '@/lib/utils'
 
 interface VotingSectionProps {
   suggestions: Suggestion[]
   userVotes: string[]
   onVote: (id: string) => void
-  isLoggedIn: boolean
+  canVote: boolean
   onBookClick: (book: Suggestion) => void
 }
 
-export function VotingSection({ suggestions, userVotes, onVote, isLoggedIn, onBookClick }: VotingSectionProps) {
+export function VotingSection({ suggestions, userVotes, onVote, canVote, onBookClick }: VotingSectionProps) {
   if (suggestions.length === 0) {
     return null
   }
@@ -30,18 +30,12 @@ export function VotingSection({ suggestions, userVotes, onVote, isLoggedIn, onBo
         <div>
           <h3 className="text-2xl font-display font-bold text-white mb-2 flex items-center gap-3">
             <Vote className="w-6 h-6 text-primary-400" />
-            Vote for Next Month's Read
+            {getMonthName(topSuggestion.month)} shortlist
           </h3>
           <p className="text-white/60">
-            The book with the most votes will be selected as our next read.
+            {canVote ? 'Vote for the book you’d like us to read.' : 'You’re hosting this month. The rest of the club will vote.'}
           </p>
         </div>
-
-        {!isLoggedIn && (
-          <Link href="/auth/login" className="btn-primary text-sm">
-            Login to Vote
-          </Link>
-        )}
       </div>
 
       {/* Leading suggestion */}
@@ -63,7 +57,7 @@ export function VotingSection({ suggestions, userVotes, onVote, isLoggedIn, onBo
               <div className="grid md:grid-cols-2 gap-6 items-center">
                 <BookCard
                   book={topSuggestion}
-                  showVoteButton={isLoggedIn}
+                  showVoteButton={canVote}
                   hasVoted={userVotes.includes(topSuggestion.id)}
                   onVote={() => onVote(topSuggestion.id)}
                   onClick={() => onBookClick(topSuggestion)}
@@ -99,7 +93,7 @@ export function VotingSection({ suggestions, userVotes, onVote, isLoggedIn, onBo
               >
                 <BookCard
                   book={suggestion}
-                  showVoteButton={isLoggedIn}
+                  showVoteButton={canVote}
                   hasVoted={userVotes.includes(suggestion.id)}
                   onVote={() => onVote(suggestion.id)}
                   onClick={() => onBookClick(suggestion)}
