@@ -1,11 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { CalendarDays, Lock, MapPin, Shuffle, Users } from 'lucide-react'
+import { BookOpen, CalendarDays, Lock, MapPin, Shuffle, UserRound, Users, Vote } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { Button, Modal } from '@/components/ui'
 import { ClubMonth, HostAction, periodParts, themes2027 } from '@/lib/rotation'
-import { getMonthName } from '@/lib/utils'
+import { cn, getMonthName } from '@/lib/utils'
 import { Suggestion } from '@/types/database.types'
 import { SuggestionForm } from './SuggestionForm'
 import { VotingSection } from './VotingSection'
@@ -52,9 +52,9 @@ export function MonthlyHosts({ viewer, onBookClick }: Props) {
         </h2>
         <p className="mt-2 text-white/70">Three members shortlist books, pick a venue and decide where to vote. Everyone else votes.</p>
       </div>
-      <div className="grid md:grid-cols-2 gap-4">
-        {months.map(plan => (
-          <Team key={plan.period} plan={plan} viewer={viewer} refresh={refresh} onBookClick={onBookClick} />
+      <div className="grid lg:grid-cols-2 gap-5">
+        {months.map((plan, index) => (
+          <Team key={plan.period} upcoming={index === 1} plan={plan} viewer={viewer} refresh={refresh} onBookClick={onBookClick} />
         ))}
       </div>
       {last.month < 12 && (
@@ -94,7 +94,39 @@ async function submit(url: string, data: unknown, method = 'POST') {
   if (!res.ok) throw new Error((await res.json()).error || 'Please try again.')
 }
 
-function Team({ plan, viewer, refresh, onBookClick }: Props & { plan: ClubMonth; refresh: () => Promise<void> }) {
+function HostPortrait({ name, photo, small = false, upcoming = false }: {
+  name: string; photo?: string | null; small?: boolean; upcoming?: boolean
+}) {
+  const [failedUrl, setFailedUrl] = useState<string>()
+  const words = name.trim().split(/\s+/)
+  const initials = (words[0][0] || '') + (words.length > 1 ? words[words.length - 1][0] : '')
+  const url = photo?.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)/i,
+    '$1c_fill,g_auto,w_256,h_256,f_auto,q_auto/')
+  return (
+    <div aria-hidden="true" className={cn(
+      'mx-auto aspect-square shrink-0 rounded-full bg-gradient-to-br shadow-lg',
+      upcoming ? 'from-purple-200 via-purple-400/60 to-purple-900' : 'from-amber-100 via-amber-400/70 to-amber-900',
+      small ? 'w-10 p-px' : 'w-full max-w-[6.75rem] p-[2px]'
+    )}>
+      <div className={cn('h-full w-full rounded-full bg-[#211f27]', small ? 'p-0.5' : 'p-[3px]')}>
+        <div className={cn(
+          'relative grid h-full w-full place-items-center overflow-hidden rounded-full font-display font-semibold uppercase',
+          upcoming ? 'bg-[#443456] text-purple-100' : 'bg-[#51412e] text-amber-100',
+          small ? 'text-sm' : 'text-xl sm:text-3xl'
+        )}>
+          {name === 'Host unavailable' ? <UserRound className="opacity-70" /> : url && url !== failedUrl ? (
+            <img src={url} alt="" referrerPolicy="no-referrer" width={216} height={216}
+              className="absolute inset-0 h-full w-full object-cover object-[50%_35%]" onError={() => setFailedUrl(url)} />
+          ) : initials}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Team({ plan, viewer, refresh, onBookClick, upcoming }: Props & {
+  plan: ClubMonth; refresh: () => Promise<void>; upcoming: boolean
+}) {
   const { year, month } = periodParts(plan.period)
   const label = getMonthName(month)
   const [editing, setEditing] = useState(false)
@@ -103,51 +135,79 @@ function Team({ plan, viewer, refresh, onBookClick }: Props & { plan: ClubMonth;
   const count = plan.suggestions.filter(s => s.user_id === viewer).length
   const channel = plan.channel === 'whatsapp' ? 'WhatsApp' : 'Website'
   return (
-    <article className="card min-w-0 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-accent-400 text-sm font-semibold">
-          <CalendarDays size={17} /> {label} {year}
-        </h3>
-        {plan.isHost && <span className="rounded-full px-3 py-1 bg-primary-500/20 text-sm">You’re hosting</span>}
+    <article className={cn(
+      'relative min-w-0 flex flex-col rounded-3xl border bg-[#211f27] p-4 pt-6 sm:p-7 shadow-lg',
+      upcoming
+        ? 'border-purple-300/20 bg-[radial-gradient(ellipse_at_top_right,rgba(168,85,247,0.16),transparent_65%)]'
+        : 'border-amber-200/20 bg-[radial-gradient(ellipse_at_top_right,rgba(245,158,11,0.12),transparent_65%)]'
+    )}>
+      <div aria-hidden="true" className={cn(
+        'absolute right-5 top-0 flex h-14 w-10 justify-center pt-3 sm:right-7 text-dark-950',
+        '[clip-path:polygon(0_0,100%_0,100%_100%,50%_82%,0_100%)]',
+        upcoming ? 'bg-purple-300' : 'bg-amber-300'
+      )}>
+        <BookOpen size={19} strokeWidth={1.8} />
       </div>
-      {year === 2027 && <h4 className="font-display text-2xl text-white">{themes2027[month - 1]}</h4>}
+      <div className="pr-12">
+        <h3 className={cn('flex items-center gap-2 uppercase text-xs font-semibold tracking-[.15em]',
+          upcoming ? 'text-purple-300' : 'text-amber-300')}>
+          <CalendarDays size={15} /> {label} {year}
+        </h3>
+        {year === 2027 && <h4 className="mt-2 font-display font-semibold text-2xl sm:text-[1.75rem] leading-tight text-white">{themes2027[month - 1]}</h4>}
+      </div>
       {plan.names.length !== 3 ? (
-        <p className="text-white/70">Coming soon · We need three active members to form a team.</p>
+        <p className="mt-6 text-white/70">Coming soon · We need three active members to form a team.</p>
       ) : (
         <>
-          <ul className="flex flex-wrap gap-2">
-            {plan.names.map((name, i) => <li key={i} className="rounded-lg bg-white/10 px-3 py-2 text-sm break-words max-w-full">{name}</li>)}
+          <ul aria-label={label + ' hosts'} className="grid grid-cols-3 gap-3 py-7 sm:gap-5">
+            {plan.names.map((name, i) => (
+              <li key={i} className="min-w-0 text-center">
+                <HostPortrait name={name} photo={plan.portraits?.[i]} upcoming={upcoming} />
+                <p className="mt-3 text-[13px] sm:text-[15px] font-medium text-white leading-snug [text-wrap:balance] [overflow-wrap:anywhere]">{name}</p>
+              </li>
+            ))}
           </ul>
           {plan.unavailable && (
             <p className="text-sm text-amber-200">A host is unavailable. Nominations and voting are paused until the team is complete.</p>
           )}
-          {plan.management && (
-            <HostControls key={plan.management.revision} period={plan.period} names={plan.names}
-              management={plan.management} unavailable={plan.unavailable} refresh={refresh} />
-          )}
-          <div className="space-y-2 text-sm text-white/75">
-            <p className="flex items-start gap-2"><MapPin size={16} className="shrink-0 mt-0.5" />
-              <span className="break-words min-w-0">{plan.venue || 'Venue to be confirmed'}</span>
-            </p>
-            <p>{plan.channel ? 'Voting · ' + channel : 'Voting channel to be confirmed'}</p>
-            {plan.nominations && <p>Nominations are open for hosts.</p>}
-            {plan.channel === 'whatsapp' && <p>Look out for the poll in our WhatsApp group.</p>}
-            {plan.voting && plan.channel === 'website' && <p>{plan.suggestions.length ? 'Website voting is open.' : 'Waiting for the shortlist.'}</p>}
+          <div className="mt-auto border-t border-white/10 pt-5 space-y-4">
+            <dl className="grid grid-cols-2 gap-3">
+              <div className="min-w-0">
+                <dt className="flex items-center gap-1.5 text-xs font-medium text-white/60"><MapPin size={15} /> Meet-up venue</dt>
+                <dd className="mt-1.5 text-sm [overflow-wrap:anywhere]">{plan.venue || 'To be confirmed'}</dd>
+              </div>
+              <div className="min-w-0 border-l border-white/10 pl-4">
+                <dt className="flex items-center gap-1.5 text-xs font-medium text-white/60"><Vote size={15} /> Voting</dt>
+                <dd className="mt-1.5 text-sm">{plan.channel ? channel : 'To be confirmed'}</dd>
+              </div>
+            </dl>
+            {plan.nominations && <p className="text-sm text-white/75">Nominations are open for hosts.</p>}
+            {plan.channel === 'whatsapp' && <p className="text-sm text-white/75">Look out for the poll in our WhatsApp group.</p>}
+            {plan.voting && plan.channel === 'website' && <p className="text-sm text-white/75">{plan.suggestions.length ? 'Website voting is open.' : 'Waiting for the shortlist.'}</p>}
+            {(plan.isHost || plan.management) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {plan.isHost && (
+                  <>
+                    <span className="text-xs font-semibold text-purple-200 mr-1">You’re hosting</span>
+                    <Button size="sm" variant="secondary" onClick={() => setEditing(!editing)}>
+                      {editing ? 'Cancel' : 'Set voting & venue'}
+                    </Button>
+                    {plan.nominations && (
+                      <Button size="sm" disabled={count >= 3} onClick={() => setSuggesting(true)}>
+                        Suggest a book ({3 - count} left)
+                      </Button>
+                    )}
+                  </>
+                )}
+                {plan.management && (
+                  <HostControls key={plan.management.revision} period={plan.period} names={plan.names}
+                    portraits={plan.portraits} management={plan.management} unavailable={plan.unavailable} refresh={refresh} />
+                )}
+              </div>
+            )}
           </div>
-          {plan.isHost && (
-            <div className="flex flex-wrap gap-3">
-              <Button size="sm" variant="secondary" onClick={() => setEditing(!editing)}>
-                {editing ? 'Cancel' : 'Set voting & venue'}
-              </Button>
-              {plan.nominations && (
-                <Button size="sm" disabled={count >= 3} onClick={() => setSuggesting(true)}>
-                  Suggest a book ({3 - count} left)
-                </Button>
-              )}
-            </div>
-          )}
           {editing && plan.isHost && (
-            <form className="space-y-3" onSubmit={async event => {
+            <form className="mt-5 space-y-3" onSubmit={async event => {
               event.preventDefault()
               const data = new FormData(event.currentTarget)
               setBusy(true)
@@ -175,7 +235,7 @@ function Team({ plan, viewer, refresh, onBookClick }: Props & { plan: ClubMonth;
             </form>
           )}
           {(plan.nominations || (plan.voting && plan.channel === 'whatsapp')) && plan.suggestions.map(s => (
-            <button key={s.id} className="block text-left text-sm underline" onClick={() => onBookClick(s)}>
+            <button key={s.id} className="mt-4 block text-left text-sm underline" onClick={() => onBookClick(s)}>
               {s.title} · {s.author}
             </button>
           ))}
@@ -200,12 +260,12 @@ function Team({ plan, viewer, refresh, onBookClick }: Props & { plan: ClubMonth;
   )
 }
 
-type HostControlsProps = Pick<ClubMonth, 'period' | 'names' | 'unavailable'> & {
+type HostControlsProps = Pick<ClubMonth, 'period' | 'names' | 'portraits' | 'unavailable'> & {
   management: NonNullable<ClubMonth['management']>
   refresh: () => Promise<void>
 }
 
-function HostControls({ period, names, management, unavailable, refresh }: HostControlsProps) {
+function HostControls({ period, names, portraits, management, unavailable, refresh }: HostControlsProps) {
   const { locked, revision } = management
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState<{ action: HostAction; slot?: number } | null>(null)
@@ -273,7 +333,8 @@ function HostControls({ period, names, management, unavailable, refresh }: HostC
             <ul className="divide-y divide-white/10">
               {names.map((name, i) => (
                 <li key={i} className="flex items-center justify-between gap-3 py-3">
-                  <span className="min-w-0 break-words text-white">{name}</span>
+                  <HostPortrait name={name} photo={portraits?.[i]} small />
+                  <span className="min-w-0 flex-1 break-words text-white">{name}</span>
                   {!locked && (
                     <Button size="sm" variant="secondary" aria-label={'Replace ' + name}
                       onClick={() => setPending({ action: 'replace', slot: i + 1 })}>Replace</Button>

@@ -14,6 +14,7 @@ export type HostPlan = {
   unavailable?: boolean
   period: string
   names: string[]
+  portraits?: (string | null)[]
   isHost: boolean
   channel: 'website' | 'whatsapp' | null
   venue: string | null

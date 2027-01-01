@@ -13,6 +13,41 @@ function adminClient() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 }
 
+// Only look up the two teams already authorised by club_rotation. UUIDs are
+// kept server-side, and duplicate display names never serve as lookup keys.
+async function loadPortraits(db: ReturnType<typeof adminClient>, plans: HostPlan[]) {
+  const portraits = new Map<string, (string | null)[]>()
+  const periods = plans.filter(plan => plan.names.length === 3).map(plan => plan.period)
+  if (!periods.length) return portraits
+  const { data: teams, error } = await db.from('monthly_hosts')
+    .select('period, hosts, revision').in('period', periods)
+  if (error) throw error
+  const ids = Array.from(new Set<string>(teams.flatMap(team => team.hosts)))
+  if (!ids.length) return portraits
+
+  const [profiles, members] = await Promise.all([
+    db.from('profiles').select('id, full_name, avatar_url').in('id', ids).eq('is_active', true),
+    db.from('members').select('profile_id, image_url, is_visible, is_archived').in('profile_id', ids),
+  ])
+  if (profiles.error || members.error) throw profiles.error || members.error
+
+  for (const plan of plans) {
+    const team = teams.find(row => row.period === plan.period)
+    if (!team || !plan.names.length || (plan.management && plan.management.revision !== team.revision)) continue
+    portraits.set(plan.period, plan.names.map((name, index) => {
+      const id = team.hosts[index]
+      const profile = profiles.data.find(row => row.id === id)
+      // A simultaneous reshuffle or an archived seat must not show a mismatched face.
+      if (!profile || profile.full_name?.trim() !== name || name === 'Host unavailable') return null
+      const member = members.data.find(row => row.profile_id === id)
+      if (member && (!member.is_visible || member.is_archived)) return null
+      const url = member?.image_url?.trim() || profile.avatar_url?.trim()
+      return url && /^https:\/\//i.test(url) ? url : null
+    }))
+  }
+  return portraits
+}
+
 export async function GET() {
   const viewer = (await auth())?.user?.id
   if (!viewer) return respond({ error: 'Please sign in.' }, 401)
@@ -21,7 +56,13 @@ export async function GET() {
     const { data, error } = await db.rpc('club_rotation', { viewer })
     if (error?.code === '42501') return respond({ error: 'Active membership required.' }, 403)
     if (error) throw error
-    const months = await Promise.all((data as HostPlan[]).map(async plan => {
+    const plans = data as HostPlan[]
+    // A photo lookup failure should never prevent nominations or voting.
+    const portraitLookup = loadPortraits(db, plans).catch(error => {
+      console.error('Host portraits unavailable', error)
+      return undefined
+    })
+    const months = await Promise.all(plans.map(async plan => {
       if (!plan.nominations && !plan.voting) return { ...plan, suggestions: [], userVotes: [] }
       const { month, year } = periodParts(plan.period)
       const { data: suggestions, error } = await db.from('suggestions')
@@ -37,7 +78,8 @@ export async function GET() {
       }
       return { ...plan, suggestions, userVotes }
     }))
-    return respond(months)
+    const portraits = await portraitLookup
+    return respond(months.map(month => ({ ...month, portraits: portraits?.get(month.period) })))
   } catch (error) {
     console.error('Rotation unavailable', error)
     return respond({ error: 'Monthly hosts are unavailable. Please try again.' }, 503)
